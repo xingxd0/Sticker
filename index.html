@@ -1,24 +1,16 @@
 <!doctype html>
-<html lang="zh">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sticker Peel</title>
+<meta name="theme-color" content="#3d87dc">
+<meta name="description" content="把日常拍成照片，选一层喜欢的膜，亲手贴在冰箱上。">
+<title>Keep a little. / 照片冰箱</title>
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-<style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #3d87dc; font-family: Inter, -apple-system, "PingFang SC", system-ui, sans-serif; }
-  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-  .ui { position: fixed; left: 0; right: 0; bottom: 0; padding: 22px 28px 26px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; pointer-events: none; }
-  h1 { margin: 0; font-family: "Instrument Serif", "Songti SC", serif; font-weight: 400; font-size: clamp(26px, 3.6vw, 42px); color: #151515; letter-spacing: -0.01em; }
-  .ui p { margin: 4px 0 0; color: #5a5852; font-size: 14px; }
-  #back { pointer-events: auto; border: 0; border-radius: 999px; padding: 11px 20px; background: #151515; color: #fff; font: 600 14px Inter, "PingFang SC", sans-serif; cursor: pointer; opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .25s; }
-  #back.show { opacity: 1; transform: none; }
-  #back:not(.show) { pointer-events: none; }
-  #loading { position: fixed; inset: 0; display: grid; place-items: center; color: #fff; font: 600 15px Inter, sans-serif; }
-  @media (max-width: 600px) { .ui { padding: 16px; } .ui p { font-size: 12px; } }
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=5">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -26,585 +18,121 @@
 } }
 </script>
 </head>
-<body>
-<canvas id="c"></canvas>
-<div id="loading">加载中…</div>
-<div class="ui">
-  <div>
-    <h1>Stick ’em anywhere.</h1>
-    <p>从贴纸板上撕下贴纸，贴到电脑上；贴好的也能再撕下来。</p>
+<body data-step="1">
+<main class="studio">
+  <section class="workbench" id="workbench" aria-labelledby="page-title">
+    <h1 id="page-title" class="sr-only" tabindex="-1">选择照片</h1>
+    <div class="photo-stage" id="photo-stage">
+      <div class="stage-composition" id="stage-composition">
+        <div class="upload-stack" id="upload-controls">
+          <button id="choose-photo" class="add-photo-sheet" aria-label="添加照片，可多选" title="点击空白相纸添加照片，可多选"><span aria-hidden="true">＋</span></button>
+          <div class="stack-sheets" id="stack-sheets" role="group" aria-label="已选照片堆叠，可点击或用方向键切换"></div>
+        </div>
+        <div class="developed-pile" id="developed-pile" aria-label="已显影的照片" hidden></div>
+        <div class="camera-assembly" id="camera-assembly">
+          <div class="camera-object" id="camera-object">
+            <div class="camera-top" aria-hidden="true"><span>little things.</span><div class="rear-eyepiece"></div></div>
+            <div class="camera-back">
+              <div class="camera-screen" role="img" aria-label="相机取景预览">
+                <img id="upload-preview" alt="相机取景预览" hidden>
+                <span class="screen-reticle" aria-hidden="true"></span>
+              </div>
+              <div class="rear-grip" aria-hidden="true"></div>
+              <button class="camera-control live-camera" id="use-camera" aria-label="打开摄像头拍摄" title="打开摄像头">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 9.5 3h5L16 5h4v15H4V5Z"/><circle cx="12" cy="12" r="4"/></svg>
+              </button>
+              <label class="camera-dial" id="photo-options" title="保留整张照片" hidden>
+                <input id="fit-photo" type="checkbox" aria-label="保留整张照片，不裁切">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M8 8h8v8H8z"/></svg>
+              </label>
+              <button class="camera-control discard-photo" id="remove-draft" aria-label="移除当前待制作照片" title="移除当前照片" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button>
+              <span class="camera-model" aria-hidden="true">INSTANT / 01</span>
+            </div>
+            <button class="shutter" id="take-photo" aria-label="按下快门，连续打印全部照片" title="拍下这一组照片" disabled></button>
+            <span class="camera-status-light" aria-hidden="true"></span>
+          </div>
+          <div class="camera-slot" id="camera-slot" aria-hidden="true"></div>
+          <div class="print-window" id="print-window" hidden>
+            <div class="polaroid" id="photo-card" data-film="none">
+              <div class="photo-window"><img id="photo-preview" alt="正在制作的照片"></div>
+              <div class="photo-caption">
+                <span id="preview-caption">a little moment, kept.</span>
+                <span id="preview-date"></span>
+              </div>
+              <div class="film-surface" aria-hidden="true"></div>
+              <div class="seal-scan" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <section class="film-workspace" id="film-workspace" aria-label="逐张选择照片塑封" hidden>
+        <div class="film-carousel" id="film-carousel" tabindex="0" role="region" aria-roledescription="轮播" aria-label="照片轮播，左右滑动或使用方向键切换">
+          <div class="film-track" id="film-track"></div>
+        </div>
+        <div id="film-controls" class="film-controls">
+          <fieldset class="film-options"><legend class="sr-only">选择塑封材质</legend>
+            <label class="film-option" title="清透镜面高光"><input type="radio" name="film" value="glossy" checked><i class="film-swatch glossy" aria-hidden="true"></i><span>高光膜</span></label>
+            <label class="film-option" title="流动七彩光泽"><input type="radio" name="film" value="holo"><i class="film-swatch holo" aria-hidden="true"></i><span>彩虹镭射</span></label>
+            <label class="film-option" title="细碎星芒"><input type="radio" name="film" value="sparkle"><i class="film-swatch sparkle" aria-hidden="true"></i><span>细碎星闪</span></label>
+            <label class="film-option" title="柔和纸面触感"><input type="radio" name="film" value="matte"><i class="film-swatch matte" aria-hidden="true"></i><span>柔和磨砂</span></label>
+          </fieldset>
+          <button class="button primary" id="seal-photo">去冰箱 <span aria-hidden="true">↗</span></button>
+          <p id="film-status" class="sr-only" role="status"></p>
+        </div>
+      </section>
+      <div class="stage-footnote">
+        <span id="stage-hint" class="sr-only" role="status">点空白相纸添加照片，再按下蓝色快门</span>
+        <button class="object-tool" id="open-fridge" aria-label="查看我的冰箱" title="我的冰箱" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M6 9h12M15 5v2m0 5v4"/></svg></button>
+        <button class="object-tool" id="back-to-photo" aria-label="重新选择照片" title="重新选图" hidden>↶</button>
+      </div>
+      <p id="upload-message" class="sr-only" role="status"></p>
+      <div id="develop-controls" class="sr-only" hidden><progress id="develop-progress" max="100" value="0" aria-label="照片显影进度"></progress></div>
+      <div class="flash" id="flash" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section id="fridge-panel" class="fridge-panel" aria-labelledby="fridge-title" hidden>
+    <h1 id="fridge-title" class="sr-only" tabindex="-1">我的照片冰箱</h1>
+    <div class="scene-wrap" id="scene-wrap">
+      <canvas id="c" tabindex="0" aria-label="三维照片冰箱，点击照片查看，拖动照片揭贴；可从照片列表使用键盘操作"></canvas>
+      <div class="scene-loading" id="scene-loading" role="status">正在准备你的冰箱…</div>
+      <button class="button scene-retry" id="scene-retry" hidden>重新加载 3D 场景</button>
+      <div class="scene-footnote"><span id="scene-hint" class="sr-only">轻点把玩，按住揭起</span><div class="scene-tools">
+        <button class="object-tool" id="make-another" aria-label="再拍一组" title="再拍一组"><span aria-hidden="true">＋</span></button>
+        <button class="object-tool" id="collection-toggle" aria-label="打开照片列表" aria-expanded="false" aria-controls="collection-menu" title="照片列表"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="14" height="17" rx="1"/><path d="m8 20 1 2 13-3-3-16-2 .5M6 15l3-4 5 5"/></svg></button>
+      </div></div>
+      <div class="collection-menu" id="collection-menu" hidden>
+        <p id="collection-count">0 张照片</p><div id="photo-list" class="photo-list" aria-label="选择照片"></div>
+        <div class="collection-actions"><button class="button" id="inspect-photo">查看选中照片</button><button class="button" id="return-all">全部放回</button></div>
+      </div>
+    </div>
+  </section>
+  <p class="sr-only">照片仅在本机处理，最多保留 8 张，刷新页面后清空。</p>
+</main>
+<input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" multiple hidden>
+<input type="file" id="capture-input" accept="image/*" capture="environment" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="camera-dialog" aria-labelledby="camera-title">
+  <div class="dialog-heading"><div><p class="eyebrow">LIVE CAMERA</p><h2 id="camera-title">记录这一刻</h2></div><button class="icon-button" id="close-camera" aria-label="关闭相机">×</button></div>
+  <video id="camera-video" autoplay playsinline muted></video>
+  <p id="camera-status" role="status">正在请求摄像头权限…</p>
+  <div class="dialog-actions"><button class="button" id="camera-file">使用设备拍摄 / 选图</button><button class="button primary" id="capture-photo" disabled>拍下照片</button></div>
+</dialog>
+
+<dialog id="viewer-dialog" aria-labelledby="viewer-title" aria-describedby="viewer-help">
+  <h2 id="viewer-title" class="sr-only">把回忆拿在手里</h2>
+  <p id="viewer-help" class="sr-only">照片默认自动微晃。按住拖动可调整倾角；点击空白处或按 Escape 关闭。</p>
+  <div class="viewer-stage" id="viewer-stage" tabindex="0" aria-label="拖动或使用方向键倾斜照片">
+    <div class="viewer-card" id="viewer-card" data-film="glossy">
+      <div class="viewer-front"><img id="viewer-image" alt="照片正面"><div class="viewer-caption" id="viewer-caption"></div><div class="film-surface" aria-hidden="true"></div></div>
+      <div class="viewer-back"><span class="back-brand">little things.</span><span class="back-message" id="back-caption"></span><dl><dt>留住的时间</dt><dd id="back-date"></dd><dt>塑封材质</dt><dd id="back-film"></dd></dl><span class="back-footer">ONE LITTLE MOMENT. ALL YOURS.</span></div>
+    </div>
   </div>
-  <button id="back">全部放回</button>
-</div>
-
-<script type="module">
-import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-
-const { Vector2, Vector3, Quaternion, MathUtils } = THREE;
-const PI = Math.PI;
-const lerp = (a, b, t) => a + (b - a) * t;
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-const easeOut = t => 1 - Math.pow(1 - t, 3);
-const Z = new Vector3(0, 0, 1);
-function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-
-// ---------- fonts ----------
-await Promise.race([
-  Promise.all(['40px "Archivo Black"', 'italic 40px "Instrument Serif"', '600 40px Inter', '400 40px Inter'].map(f => document.fonts.load(f))),
-  new Promise(r => setTimeout(r, 3000)),
-]).catch(() => {});
-document.getElementById('loading').remove();
-
-// ---------- renderer / scene ----------
-const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(24, 1, 0.5, 200);
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.75;
-scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d3c5, 0.7));
-const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(-5, 7, 9); scene.add(sun);
-const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
-
-function canvasTex(cv) {
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAX_ANISO;
-  return t;
-}
-function mk(w, h) { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; }
-function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
-// blurred silhouette using the canvas shadow trick (works everywhere, unlike ctx.filter)
-function blurred(w, h, pad, blur, drawPath, color = '#000') {
-  const cv = mk(w + pad * 2, h + pad * 2), c = cv.getContext('2d');
-  const OFF = 20000;
-  c.translate(pad - OFF, pad);
-  c.shadowColor = color; c.shadowBlur = blur; c.shadowOffsetX = OFF;
-  drawPath(c, w, h); c.fillStyle = '#000'; c.fill();
-  return cv;
-}
-
-// ---------- background (sky + torn paper floor) ----------
-const bgCanvas = mk(2, 2); const bgTex = canvasTex(bgCanvas); scene.background = bgTex;
-function drawBackground(w, h, horizonY) {
-  bgCanvas.width = w; bgCanvas.height = h;
-  const c = bgCanvas.getContext('2d');
-  c.fillStyle = '#3d87dc'; c.fillRect(0, 0, w, h);
-  const r = rng(7); const s = h / 900;
-  const pts = []; let x = 0;
-  while (x <= w + 20) { pts.push([x, horizonY + (r() - .5) * 26 * s + Math.sin(x / (90 * s)) * 10 * s]); x += (6 + r() * 16) * s; }
-  // soft shadow under torn edge
-  c.save(); c.shadowColor = 'rgba(10,40,90,.25)'; c.shadowBlur = 14 * s; c.shadowOffsetY = -3 * s;
-  c.beginPath(); c.moveTo(0, h); pts.forEach(p => c.lineTo(p[0], p[1])); c.lineTo(w, h); c.closePath();
-  c.fillStyle = '#eeeae2'; c.fill(); c.restore();
-  // a thin lighter fibrous rim
-  c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1] + 3 * s) : c.moveTo(p[0], p[1] + 3 * s));
-  c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 3 * s; c.stroke();
-  bgTex.needsUpdate = true;
-}
-
-// ---------- sticker art ----------
-const F_HEAVY = '"Archivo Black", Impact, sans-serif';
-const F_SERIF = '"Instrument Serif", Georgia, serif';
-const F_SANS = 'Inter, "PingFang SC", sans-serif';
-
-function spiral(c, cx, cy, rMax, turns, lw, color) {
-  c.beginPath();
-  const n = 120, tMax = turns * 2 * PI;
-  for (let i = 0; i <= n; i++) { const t = i / n * tMax; const r = rMax * (t / tMax); const x = cx + Math.cos(t) * r, y = cy + Math.sin(t) * r; i ? c.lineTo(x, y) : c.moveTo(x, y); }
-  c.strokeStyle = color; c.lineWidth = lw; c.lineCap = 'round'; c.stroke();
-}
-function fitText(c, text, font, size, maxW) { c.font = `${size}px ${font}`; const w = c.measureText(text).width; if (w > maxW) { size *= maxW / w; c.font = `${size}px ${font}`; } return size; }
-
-const DEFS = [
-  { id: 'label', w: 2.5, h: 0.78, home: { x: -0.5, y: -0.28, r: 0.98 }, back: '#e9e3d3',
-    shape: (c, W, H) => rr(c, 0, 0, W, H, H * 0.16),
-    draw(c, W, H) {
-      const r = rng(3);
-      c.fillStyle = '#fbfaf5'; c.fillRect(0, 0, W, H);
-      c.fillStyle = '#c7b5f3'; c.beginPath(); c.ellipse(W * 0.015, H * 1.02, H * 0.42, H * 0.5, 0, 0, 2 * PI); c.fill();
-      // torn blue corner with a faint grid
-      c.save(); c.beginPath(); c.moveTo(W, 0); c.lineTo(W * 0.7, 0);
-      for (let i = 1; i <= 16; i++) c.lineTo(lerp(W * 0.7, W * 0.86, i / 16) + (r() - .5) * H * 0.07, H * i / 16);
-      c.lineTo(W, H); c.closePath(); c.fillStyle = '#3d86e0'; c.fill(); c.clip();
-      c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 2;
-      for (let x = W * 0.6; x < W * 1.2; x += H * 0.18) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x - H * 0.6, H); c.stroke(); }
-      c.fillStyle = 'rgba(10,30,70,.55)'; c.font = `${H * 0.09}px ${F_SANS}`;
-      ['25', '50', '75'].forEach((t, i) => c.fillText(t, W * (0.83 + i * 0.05), H * (0.75 - i * 0.18)));
-      c.restore();
-      // tan tape scrap
-      c.fillStyle = '#c9a866'; c.beginPath(); c.moveTo(W * 0.31, 0); c.lineTo(W * 0.48, 0);
-      for (let i = 1; i <= 8; i++) c.lineTo(lerp(W * 0.48, W * 0.32, i / 8), H * (0.1 + r() * 0.07));
-      c.closePath(); c.fill();
-      c.fillStyle = '#1b1b1b'; c.font = `italic ${H * 0.2}px ${F_SERIF}`;
-      ['Head of Fixing It', 'Later, Probably', 'Department'].forEach((t, i) => c.fillText(t, W * 0.07, H * (0.38 + i * 0.2)));
-    } },
-  { id: 'tag', w: 0.72, h: 1.55, home: { x: 1.0, y: -0.5, r: 0 }, back: '#e9e3d3',
-    shape: (c, W, H) => rr(c, 0, 0, W, H, W * 0.14),
-    draw(c, W, H) {
-      c.fillStyle = '#3d86e0'; c.fillRect(0, 0, W, H);
-      c.strokeStyle = '#0e2456'; c.lineWidth = W * 0.035; rr(c, W * 0.08, W * 0.08, W * 0.84, H - W * 0.16, W * 0.08); c.stroke();
-      c.save(); c.translate(W / 2, H / 2); c.rotate(-PI / 2);
-      c.fillStyle = '#0d1420'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      fitText(c, 'SHIP IT', F_HEAVY, W * 0.46, H * 0.78); c.fillText('SHIP IT', 0, W * 0.04);
-      c.restore();
-      c.fillStyle = '#fff'; c.font = `${W * 0.1}px ${F_SANS}`; c.textAlign = 'center';
-      c.fillText('★ 2026 ★', W / 2, H * 0.085 + W * 0.08);
-    } },
-  { id: 'icon', w: 0.66, h: 0.66, home: { x: 0.12, y: -1.3, r: 0.08 }, back: '#e9e3d3',
-    shape: (c, W, H) => rr(c, 0, 0, W, H, W * 0.24),
-    draw(c, W, H) {
-      c.fillStyle = '#2353c4'; c.fillRect(0, 0, W, H);
-      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#6aaeff'); g.addColorStop(1, '#2f6fe0');
-      c.fillStyle = g; rr(c, W * 0.04, W * 0.03, W * 0.92, H * 0.86, W * 0.2); c.fill();
-      spiral(c, W / 2, H * 0.46, W * 0.3, 2.3, W * 0.075, '#fff');
-    } },
-  { id: 'banner', w: 2.6, h: 0.56, home: { x: 0, y: -1.97, r: 0 }, back: '#e9e3d3',
-    shape: (c, W, H) => rr(c, 0, 0, W, H, H * 0.22),
-    draw(c, W, H) {
-      const r = rng(11);
-      c.fillStyle = '#fbfaf5'; c.fillRect(0, 0, W, H);
-      c.save(); c.beginPath(); c.moveTo(0, 0); c.lineTo(W, 0);
-      for (let i = 0; i <= 30; i++) c.lineTo(W * (1 - i / 30), H * (0.47 + (r() - .5) * 0.09));
-      c.closePath(); c.fillStyle = '#ffc51e'; c.fill(); c.clip();
-      c.fillStyle = '#121212'; c.font = `${H * 0.72}px ${F_HEAVY}`; c.textBaseline = 'alphabetic';
-      c.fillText('LGTM!! LGTM!!', W * 0.04, H * 0.66);
-      c.restore();
-      c.fillStyle = '#b8d432'; c.beginPath(); c.moveTo(W, 0); c.lineTo(W * 0.9, 0);
-      c.bezierCurveTo(W * 0.86, H * 0.4, W * 0.9, H * 0.6, W * 0.84, H); c.lineTo(W, H); c.closePath(); c.fill();
-      spiral(c, W * 0.935, H * 0.55, H * 0.2, 2, H * 0.06, '#1f2b0e');
-      c.fillStyle = '#232323'; c.font = `600 ${H * 0.15}px ${F_SANS}`; c.textBaseline = 'middle';
-      c.fillText('“looks good to me” — ship it, fix it later.', W * 0.04, H * 0.76);
-    } },
-  { id: 'dot', w: 0.7, h: 0.7, home: { x: 0.92, y: 0.72, r: -0.25 }, back: '#e9e3d3',
-    shape: (c, W, H) => { c.beginPath(); c.arc(W / 2, H / 2, W / 2, 0, 2 * PI); },
-    draw(c, W, H) {
-      const g = c.createRadialGradient(W * .35, H * .3, 0, W / 2, H / 2, W * .6); g.addColorStop(0, '#b29bff'); g.addColorStop(1, '#7a55ea');
-      c.fillStyle = g; c.fillRect(0, 0, W, H);
-      c.fillStyle = '#fff'; c.beginPath();
-      for (let i = 0; i < 10; i++) { const a = -PI / 2 + i * PI / 5, rad = i % 2 ? W * 0.12 : W * 0.27; c.lineTo(W / 2 + Math.cos(a) * rad, H * 0.44 + Math.sin(a) * rad); }
-      c.closePath(); c.fill();
-      c.font = `${W * 0.14}px ${F_HEAVY}`; c.textAlign = 'center'; c.fillText('NICE', W / 2, H * 0.86);
-    } },
-];
-
-// ---------- sticker sheet ----------
-const SW = 3.3, SH = 4.7, SPPU = 220;
-function drawSheet() {
-  const W = SW * SPPU, H = SH * SPPU, cv = mk(W, H), c = cv.getContext('2d');
-  rr(c, 0, 0, W, H, 26); c.save(); c.clip();
-  c.fillStyle = '#b5d6ef'; c.fillRect(0, 0, W, H);
-  const r = rng(5);
-  c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineCap = 'round';
-  for (let i = 0; i < 70; i++) { const x = r() * W, y = H * 0.25 + r() * H * 0.75, l = 8 + r() * 22, a = r() * PI; c.lineWidth = 1.5 + r() * 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); }
-  const HH = H * 0.245;
-  c.fillStyle = '#a8c84a'; c.fillRect(0, 0, W, HH);
-  c.strokeStyle = 'rgba(40,70,0,.22)'; c.lineWidth = 2;
-  for (let x = 0; x < W; x += 24) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, HH); c.stroke(); }
-  for (let y = 0; y < HH; y += 24) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
-  c.fillStyle = '#151515'; c.beginPath(); c.ellipse(W * 0.3, HH * 0.52, W * 0.23, HH * 0.27, -0.06, 0, 2 * PI); c.fill();
-  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  fitText(c, 'STICKER', F_HEAVY, 46, W * 0.36); c.fillText('STICKER', W * 0.3, HH * 0.45);
-  c.font = `20px ${F_HEAVY}`; c.fillText('★ PACK ★', W * 0.3, HH * 0.66);
-  c.fillStyle = '#121212'; c.textAlign = 'left';
-  ['GOOD', 'STUFF', '2026'].forEach((t, i) => { fitText(c, t, F_HEAVY, 44, W * 0.3); c.fillText(t, W * 0.6, HH * (0.27 + i * 0.25)); });
-  // die-cut slots left behind by each sticker
-  for (const d of DEFS) {
-    const px = (d.home.x + SW / 2) * SPPU, py = (SH / 2 - d.home.y) * SPPU, sw = d.w * SPPU, sh = d.h * SPPU;
-    c.save(); c.translate(px, py); c.rotate(-d.home.r); c.translate(-sw / 2, -sh / 2);
-    d.shape(c, sw, sh); c.fillStyle = '#ebe6d9'; c.fill();
-    c.clip(); c.strokeStyle = 'rgba(80,70,50,.18)'; c.lineWidth = 6; d.shape(c, sw, sh); c.stroke();
-    c.restore();
-  }
-  const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, 'rgba(255,255,255,.18)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,.08)');
-  c.fillStyle = g; c.fillRect(0, 0, W, H);
-  c.restore();
-  return cv;
-}
-const sheet = new THREE.Group();
-sheet.position.set(-3.15, 0.15, 0.3); sheet.rotation.set(0, 0.14, -0.07);
-scene.add(sheet);
-{
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshStandardMaterial({ map: canvasTex(drawSheet()), color: 0xe4e4e4, roughness: 0.9, metalness: 0, alphaTest: 0.5 }));
-  sheet.add(m);
-  const pad = 60, cv = blurred(SW * 60, SH * 60, pad, 40, (c, w, h) => rr(c, 0, 0, w, h, 10));
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(SW + 2, SH + 2), new THREE.MeshBasicMaterial({ map: canvasTex(cv), transparent: true, opacity: 0.32, depthWrite: false, color: 0x0b1f40 }));
-  sh.position.set(0.22, -0.26, -0.05); sheet.add(sh);
-}
-
-// ---------- laptop ----------
-const LW = 5.4, LH = 3.6, LT = 0.13;
-const laptop = new THREE.Group();
-laptop.position.set(2.45, -2.05, -0.9); laptop.rotation.y = 0.5;
-scene.add(laptop);
-const metal = new THREE.MeshStandardMaterial({ color: 0xa9a9a5, metalness: 0.4, roughness: 0.4 });
-const metalDark = new THREE.MeshStandardMaterial({ color: 0xa2a29e, metalness: 0.35, roughness: 0.5 });
-const lidPivot = new THREE.Group(); lidPivot.position.set(0, 0.12, 0); lidPivot.rotation.x = 0.16; laptop.add(lidPivot);
-const lid = new THREE.Mesh(new RoundedBoxGeometry(LW, LH, LT, 4, 0.07), metal); lid.position.y = LH / 2; lidPivot.add(lid);
-const lidSurface = new THREE.Object3D(); lidSurface.position.set(0, 0, LT / 2); lid.add(lidSurface);
-const base = new THREE.Mesh(new RoundedBoxGeometry(LW, 0.14, 3.7, 4, 0.06), metalDark); base.position.set(0, 0.07, -1.85); laptop.add(base);
-{
-  const cv = mk(256, 256); spiral(cv.getContext('2d'), 128, 128, 100, 2.3, 22, '#dcdcd8');
-  const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshStandardMaterial({ map: canvasTex(cv), transparent: true, metalness: 0.4, roughness: 0.25, depthWrite: false }));
-  logo.position.set(0.15, 0.25, 0.002); lidSurface.add(logo);
-  const scv = blurred(300, 220, 60, 50, (c, w, h) => { c.beginPath(); c.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, 2 * PI); });
-  const gs = new THREE.Mesh(new THREE.PlaneGeometry(LW + 2.4, 5.4), new THREE.MeshBasicMaterial({ map: canvasTex(scv), transparent: true, opacity: 0.4, depthWrite: false, color: 0x1a2236 }));
-  gs.rotation.x = -PI / 2; gs.position.set(0.3, 0.004, -1.5); laptop.add(gs);
-}
-
-// ---------- curl shader ----------
-const DEFORM = /* glsl */`
-uniform vec2 uDir; uniform float uCurl; uniform float uK; uniform float uMaxTh; uniform float uBend; uniform vec2 uHalf;
-// Wrap everything past the fold line (dot(p,uDir) > uCurl) around a cylinder of curvature uK.
-// After uMaxTh radians the sheet continues straight along the tangent (PI = folded flat back over itself).
-vec3 deform(vec2 p, out vec3 n) {
-  n = vec3(0., 0., 1.);
-  float d = dot(p, uDir);
-  vec2 perp = p - d * uDir;
-  float s = d - uCurl;
-  vec3 pos = vec3(p, 0.);
-  if (s > 0. && uK > 1e-4) {
-    float th = s * uK, a, z;
-    if (th < uMaxTh) {
-      a = uCurl + sin(th) / uK; z = (1. - cos(th)) / uK;
-      n = vec3(-sin(th) * uDir, cos(th));
-    } else {
-      float m = uMaxTh, r = s - m / uK;
-      a = uCurl + sin(m) / uK + r * cos(m); z = (1. - cos(m)) / uK + r * sin(m);
-      n = vec3(-sin(m) * uDir, cos(m));
-    }
-    pos = vec3(perp + a * uDir, z);
-  }
-  float bx = p.x / uHalf.x;
-  pos.z += uBend * bx * bx * uHalf.x;
-  n = normalize(n + vec3(-2. * uBend * bx * n.z, 0., 0.));
-  return pos;
-}`;
-const STICKER_VS = DEFORM + /* glsl */`
-varying vec2 vUv; varying vec3 vN; varying float vS;
-void main() {
-  vec3 n; vec3 p = deform(position.xy, n);
-  vUv = uv; vN = normalize(normalMatrix * n); vS = dot(position.xy, uDir) - uCurl;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
-}`;
-const STICKER_FS = /* glsl */`
-uniform sampler2D uMap; uniform vec3 uBack; uniform vec3 uLight; uniform float uPeel; uniform float uK;
-varying vec2 vUv; varying vec3 vN; varying float vS;
-void main() {
-  vec4 t = texture2D(uMap, vUv);
-  if (t.a < 0.02) discard;
-  vec3 N = normalize(vN);
-  if (!gl_FrontFacing) N = -N;
-  vec3 base = gl_FrontFacing ? t.rgb : uBack;
-  float diff = clamp(dot(N, uLight), 0., 1.);
-  vec3 H = normalize(uLight + vec3(0., 0., 1.));
-  float spec = pow(clamp(dot(N, H), 0., 1.), 48.) * 0.22;
-  float shade = 0.56 + 0.48 * diff;
-  // the curl casts a soft shadow onto the part of the sticker that is still stuck down
-  float R = 1. / max(uK, 1e-3);
-  if (vS < 0.) shade *= 1. - 0.32 * uPeel * exp(vS / (R * 1.3 + 0.02));
-  gl_FragColor = vec4(base * shade + spec, t.a);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`;
-const SHADOW_VS = DEFORM + /* glsl */`
-uniform float uLift; uniform vec2 uLightOff;
-varying vec2 vUv; varying float vH;
-void main() {
-  vec3 n; vec3 p = deform(position.xy, n);
-  vH = p.z;
-  vec2 xy = p.xy * (1. + uLift * 0.06) + uLightOff * (p.z * 1.2 + uLift * 1.5);
-  vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(xy, -0.012, 1.);
-}`;
-const SHADOW_FS = /* glsl */`
-uniform sampler2D uTight; uniform sampler2D uSoft; uniform float uLift; uniform float uOpacity;
-varying vec2 vUv; varying float vH;
-void main() {
-  float soft = clamp(uLift + vH * 2.5, 0., 1.);
-  float a = mix(texture2D(uTight, vUv).a, texture2D(uSoft, vUv).a, soft);
-  gl_FragColor = vec4(0.04, 0.07, 0.16, a * uOpacity * mix(0.55, 0.45, soft));
-  #include <colorspace_fragment>
-}`;
-
-const PPU = 300, SHADOW_PAD = 0.32;
-const LIGHT_VIEW = new Vector3(-0.35, 0.55, 0.76).normalize();
-const LIGHT_OFF = new Vector2(0.14, -0.24);
-const ZL = 1.6; // height of the "in the air" drag plane
-const dragPlane = new THREE.Plane(new Vector3(0, 0, 1), -ZL);
-let LAYER = 0;
-
-const surfaces = { sheet, lid: lidSurface };
-function rayOnObject(obj, ray) {
-  obj.updateMatrixWorld();
-  const n = new Vector3(0, 0, 1).transformDirection(obj.matrixWorld);
-  const o = new Vector3().setFromMatrixPosition(obj.matrixWorld);
-  const v = new Vector3();
-  if (!ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(n, o), v)) return null;
-  return obj.worldToLocal(v);
-}
-function rollIn(obj, worldQuat) {
-  const q = obj.getWorldQuaternion(new Quaternion()).invert().multiply(worldQuat);
-  const x = new Vector3(1, 0, 0).applyQuaternion(q);
-  return Math.atan2(x.y, x.x);
-}
-
-// ---------- tweens ----------
-let tweens = [];
-function tween(dur, fn, done, delay = 0) { const tw = { t: -delay, dur, fn, done, dead: false }; tweens.push(tw); return tw; }
-function stepTweens(dt) {
-  for (const tw of tweens.slice()) {
-    if (tw.dead) continue;
-    tw.t += dt; if (tw.t < 0) continue;
-    const k = Math.min(tw.t / tw.dur, 1); tw.fn(k);
-    if (k >= 1) { tw.dead = true; tw.done && tw.done(); }
-  }
-  tweens = tweens.filter(t => !t.dead);
-}
-
-// ---------- sticker ----------
-class Sticker {
-  constructor(def, i) {
-    this.def = def; this.w = def.w; this.h = def.h; this.half = new Vector2(def.w / 2, def.h / 2);
-    const W = Math.round(def.w * PPU), H = Math.round(def.h * PPU);
-    const cv = mk(W, H), c = cv.getContext('2d');
-    def.shape(c, W, H); c.save(); c.clip(); def.draw(c, W, H);
-    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 4; def.shape(c, W, H); c.stroke(); c.restore();
-    this.mask = c.getImageData(0, 0, W, H).data; this.mw = W; this.mh = H;
-    const S = 0.5, pad = SHADOW_PAD * PPU * S;
-    const tight = blurred(W * S, H * S, pad, 5, (cc, w, h) => def.shape(cc, w, h));
-    const soft = blurred(W * S, H * S, pad, 34, (cc, w, h) => def.shape(cc, w, h));
-
-    this.u = {
-      uDir: { value: new Vector2(1, 0) }, uCurl: { value: 5 }, uK: { value: 20 }, uMaxTh: { value: PI },
-      uBend: { value: 0 }, uHalf: { value: this.half }, uMap: { value: canvasTex(cv) },
-      uBack: { value: new THREE.Color(def.back) }, uLight: { value: LIGHT_VIEW }, uPeel: { value: 0 },
-    };
-    const segX = Math.ceil(def.w * 30), segY = Math.ceil(def.h * 30);
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(def.w, def.h, segX, segY),
-      new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: STICKER_VS, fragmentShader: STICKER_FS, side: THREE.DoubleSide, alphaToCoverage: true }));
-    this.mesh.frustumCulled = false; this.mesh.userData.s = this;
-    this.su = {
-      uDir: this.u.uDir, uCurl: this.u.uCurl, uK: this.u.uK, uMaxTh: this.u.uMaxTh, uBend: this.u.uBend, uHalf: this.u.uHalf,
-      uTight: { value: canvasTex(tight) }, uSoft: { value: canvasTex(soft) }, uLift: { value: 0 }, uOpacity: { value: 0.75 }, uLightOff: { value: LIGHT_OFF },
-    };
-    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(def.w + SHADOW_PAD * 2, def.h + SHADOW_PAD * 2, segX + 8, segY + 8),
-      new THREE.ShaderMaterial({ uniforms: this.su, vertexShader: SHADOW_VS, fragmentShader: SHADOW_FS, transparent: true, depthWrite: false }));
-    this.shadow.frustumCulled = false;
-    this.holder = new THREE.Group(); this.holder.add(this.shadow, this.mesh);
-
-    const idle = () => ({ dir: new Vector2(1, 0), curl: 5, k: 20, maxTh: PI, bend: 0, lift: 0 });
-    this.cur = idle(); this.tgt = idle();
-    this.state = 'stuck'; this.hover = null; this.grab = new Vector2(); this.direct = false;
-    this.surface = sheet;
-    sheet.add(this.holder);
-    this.holder.position.set(def.home.x, def.home.y, 0.02 + i * 0.002);
-    this.holder.rotation.set(0, 0, def.home.r);
-  }
-  maxD(dir) { return Math.abs(dir.x) * this.half.x + Math.abs(dir.y) * this.half.y; }
-  alphaAt(uv) { const x = Math.floor(uv.x * (this.mw - 1)), y = Math.floor((1 - uv.y) * (this.mh - 1)); return this.mask[(y * this.mw + x) * 4 + 3] / 255; }
-  grabDir(g) { const d = new Vector2(g.x / this.half.x, g.y / this.half.y); if (d.lengthSq() < 1e-3) d.set(1, 0); return d.normalize(); }
-  get Rmax() { return Math.min(this.w, this.h) * 0.2 + 0.07; }
-
-  beginPeel(g) { this.state = 'peel'; this.grab.copy(g); this.hover = null; }
-
-  updatePeel() {
-    const L = rayOnObject(this.mesh, raycaster.ray); if (!L) return;
-    const g = this.grab, d = new Vector2(L.x - g.x, L.y - g.y), P = d.length();
-    const dirG = this.grabDir(g); const dir = dirG.clone(); let maxTh = PI;
-    if (P > 1e-3) {
-      const dN = d.clone().divideScalar(P), ramp = Math.min(P / 0.3, 1);
-      const inward = Math.max(0, -dN.dot(dirG)) * ramp;   // pulling back over the sticker: classic page curl
-      const outward = Math.max(0, dN.dot(dirG)) * ramp;   // pulling away: the edge lifts up toward you
-      dir.lerp(dN.clone().negate(), inward).normalize();
-      maxTh = lerp(PI, 1.3, outward);
-    }
-    const maxD = this.maxD(dir), a = g.dot(dir);
-    const R = lerp(0.045, this.Rmax, smooth(0, 0.7, P));
-    const curl = lerp(maxD, a, Math.min(P / 0.25, 1)) - (P + PI * R) / 2;
-    Object.assign(this.tgt, { curl, k: 1 / R, maxTh, bend: 0 }); this.tgt.dir.copy(dir);
-    const f = (maxD - curl) / (2 * maxD);
-    if (f > 0.45 || P > Math.min(1.0, Math.max(this.w, this.h) * 0.6 + 0.2)) this.detach();
-  }
-
-  detach() {
-    this.state = 'drag';
-    const wq = this.holder.getWorldQuaternion(new Quaternion());
-    const x = new Vector3(1, 0, 0).applyQuaternion(wq); this.roll = Math.atan2(x.y, x.x);
-    scene.attach(this.holder);
-    this.vel = new Vector3(); this.prevHit = null;
-    this.tgt.lift = 1; this.tgt.curl = this.maxD(this.cur.dir) + 0.05;
-  }
-
-  updateDrag(dt) {
-    const hit = new Vector3(); if (!raycaster.ray.intersectPlane(dragPlane, hit)) return;
-    if (!this.prevHit) this.prevHit = hit.clone();
-    const v = hit.clone().sub(this.prevHit).divideScalar(Math.max(dt, 1e-3)); this.prevHit.copy(hit);
-    this.vel.lerp(v, 1 - Math.exp(-dt * 9));
-    const vx = clamp(this.vel.x, -30, 30), vy = clamp(this.vel.y, -30, 30);
-    const qRoll = new Quaternion().setFromAxisAngle(Z, this.roll + clamp(-vx * 0.012, -0.3, 0.3));
-    const qTilt = new Quaternion().setFromEuler(new THREE.Euler(clamp(-vy * 0.02, -0.4, 0.4), clamp(vx * 0.02, -0.4, 0.4), 0));
-    const h = this.holder;
-    h.quaternion.slerp(qTilt.multiply(qRoll), 1 - Math.exp(-dt * 12));
-    const sc = lerp(h.scale.x, 1.06, 1 - Math.exp(-dt * 12)); h.scale.setScalar(sc);
-    const off = new Vector3(this.grab.x, this.grab.y, 0).multiplyScalar(sc).applyQuaternion(h.quaternion);
-    h.position.lerp(hit.sub(off), 1 - Math.exp(-dt * 26));
-    this.tgt.bend = clamp(vx * 0.006, -0.12, 0.12) + 0.025; // a held sticker is never perfectly flat
-  }
-
-  release() {
-    if (this.state === 'peel') { this.state = 'stuck'; return; }
-    if (this.state !== 'drag') return;
-    const wq = this.holder.getWorldQuaternion(new Quaternion());
-    const hitL = rayOnObject(lidSurface, raycaster.ray);
-    if (hitL && Math.abs(hitL.x) < LW / 2 && Math.abs(hitL.y) < LH / 2) {
-      const roll = rollIn(lidSurface, wq);
-      const g = this.grab.clone().rotateAround(new Vector2(), roll);
-      const ex = Math.max(0, LW / 2 - 0.1 - (Math.abs(Math.cos(roll)) * this.half.x + Math.abs(Math.sin(roll)) * this.half.y));
-      const ey = Math.max(0, LH / 2 - 0.1 - (Math.abs(Math.sin(roll)) * this.half.x + Math.abs(Math.cos(roll)) * this.half.y));
-      const cpos = new Vector2(clamp(hitL.x - g.x, -ex, ex), clamp(hitL.y - g.y, -ey, ey));
-      this.flyTo(lidSurface, cpos, roll, { dur: 0.26 });
-    } else {
-      this.goHome(0.55);
-    }
-  }
-
-  goHome(dur = 0.75) {
-    const h = this.def.home;
-    this.flyTo(sheet, new Vector2(h.x, h.y), h.r, { dur, arc: 1.0 });
-  }
-
-  flyTo(surface, pos, roll, { dur, arc = 0 }) {
-    this.state = 'fly'; this.hover = null;
-    const h = this.holder; scene.attach(h);
-    const p0 = h.position.clone(), q0 = h.quaternion.clone(), s0 = h.scale.x, l0 = this.cur.lift, b0 = this.tgt.bend;
-    const z = 0.02 + (++LAYER % 120) * 0.0015;
-    surface.updateMatrixWorld();
-    const p1 = surface.localToWorld(new Vector3(pos.x, pos.y, z));
-    const q1 = surface.getWorldQuaternion(new Quaternion()).multiply(new Quaternion().setFromAxisAngle(Z, roll));
-    tween(dur, t => {
-      const e = easeInOut(t);
-      h.position.lerpVectors(p0, p1, e); h.position.z += Math.sin(PI * t) * arc;
-      h.quaternion.slerpQuaternions(q0, q1, e);
-      h.scale.setScalar(lerp(s0, 1, e));
-      this.tgt.lift = lerp(l0, 0, e) + Math.sin(PI * t) * arc * 0.5;
-      this.tgt.bend = lerp(b0, 0, e);
-    }, () => {
-      surface.attach(h);
-      h.position.set(pos.x, pos.y, z); h.quaternion.setFromAxisAngle(Z, roll); h.scale.setScalar(1);
-      this.surface = surface; this.tgt.lift = 0; this.cur.lift = 0;
-      this.press();
-    });
-  }
-
-  // landing: the sticker arches and is smoothed down from the far end toward the end you were holding
-  press() {
-    this.state = 'press'; this.direct = true;
-    const dir = this.grabDir(this.grab), maxD = this.maxD(dir);
-    const kP = 2 * 0.16 / Math.pow(2 * maxD, 2);
-    tween(0.42, t => {
-      const c = this.cur; c.dir.copy(dir); c.maxTh = PI / 2; c.bend = 0;
-      c.curl = lerp(-maxD, maxD + 0.01, easeOut(t));
-      c.k = kP * smooth(0, 0.15, t) + 1e-5;
-    }, () => {
-      Object.assign(this.cur, { curl: maxD + 0.05, k: 20, maxTh: PI });
-      Object.assign(this.tgt, { curl: maxD + 0.05, k: 20, maxTh: PI, bend: 0 }); this.tgt.dir.copy(dir);
-      this.direct = false; this.state = 'stuck';
-    });
-  }
-
-  update(dt) {
-    const T = this.tgt, C = this.cur;
-    if (this.state === 'peel') this.updatePeel();
-    else if (this.state === 'drag') this.updateDrag(dt);
-    if (this.state === 'stuck' && this.hover) {
-      const dir = this.grabDir(this.hover); T.dir.copy(dir);
-      Object.assign(T, { curl: this.maxD(dir) - 0.09, k: 1 / 0.07, maxTh: PI });
-    } else if (this.state !== 'peel' && this.state !== 'press') {
-      T.curl = this.maxD(C.dir) + 0.05; // unroll, keeping the current radius
-      if (this.state === 'stuck') T.bend = 0;
-    }
-    if (!this.direct) {
-      const a = 1 - Math.exp(-dt * (this.state === 'peel' ? 30 : 14));
-      C.dir.lerp(T.dir, a).normalize();
-      C.curl = lerp(C.curl, T.curl, a); C.k = lerp(C.k, T.k, a); C.maxTh = lerp(C.maxTh, T.maxTh, a); C.bend = lerp(C.bend, T.bend, a);
-    }
-    C.lift = lerp(C.lift, T.lift, 1 - Math.exp(-dt * 12));
-    const u = this.u;
-    u.uDir.value.copy(C.dir); u.uCurl.value = C.curl; u.uK.value = C.k; u.uMaxTh.value = C.maxTh; u.uBend.value = C.bend;
-    u.uPeel.value = clamp((this.maxD(C.dir) - C.curl) / 0.4, 0, 1);
-    this.su.uLift.value = C.lift;
-  }
-}
-
-const stickers = DEFS.map((d, i) => new Sticker(d, i));
-
-// ---------- input ----------
-const raycaster = new THREE.Raycaster(); const ndc = new Vector2();
-function setRay(e) {
-  const r = canvas.getBoundingClientRect();
-  ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
-  raycaster.setFromCamera(ndc, camera);
-}
-function pick() {
-  const hits = raycaster.intersectObjects(stickers.filter(s => s.state === 'stuck').map(s => s.mesh), false);
-  for (const h of hits) { const s = h.object.userData.s; if (s.alphaAt(h.uv) > 0.4) { const l = s.mesh.worldToLocal(h.point.clone()); return { s, g: new Vector2(l.x, l.y) }; } }
-  return null;
-}
-let active = null, hovered = null;
-function setHover(p) {
-  if (hovered && (!p || hovered !== p.s)) hovered.hover = null;
-  hovered = p ? p.s : null; if (p) p.s.hover = p.g;
-  canvas.style.cursor = p ? 'grab' : 'default';
-}
-canvas.addEventListener('pointerdown', e => {
-  setRay(e); const p = pick(); if (!p) return;
-  canvas.setPointerCapture(e.pointerId);
-  setHover(null); active = p.s; active.beginPeel(p.g); canvas.style.cursor = 'grabbing';
-});
-canvas.addEventListener('pointermove', e => { setRay(e); if (!active && e.pointerType === 'mouse') setHover(pick()); });
-const end = e => { if (!active) return; setRay(e); active.release(); active = null; setHover(e.pointerType === 'mouse' ? pick() : null); };
-canvas.addEventListener('pointerup', end);
-canvas.addEventListener('pointercancel', end);
-canvas.addEventListener('pointerleave', () => { if (!active) setHover(null); });
-
-const backBtn = document.getElementById('back');
-backBtn.addEventListener('click', () => {
-  stickers.filter(s => s.surface !== sheet && s.state === 'stuck').forEach((s, i) => {
-    setTimeout(() => { if (s.state === 'stuck' && s.surface !== sheet) s.goHome(0.8); }, i * 110);
-  });
-});
-
-// ---------- layout ----------
-function resize() {
-  const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  const t = Math.tan(MathUtils.degToRad(camera.fov / 2));
-  const d = Math.max(3.9 / t, 5.9 / (t * camera.aspect));
-  camera.position.set(0, -0.55 + d * 0.09, d); camera.lookAt(0, -0.55, 0);
-  camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-  const hz = new Vector3(0, -0.1, 0).project(camera);
-  const dpr = renderer.getPixelRatio();
-  drawBackground(Math.round(w * dpr), Math.round(h * dpr), (1 - (hz.y + 1) / 2) * h * dpr);
-}
-addEventListener('resize', resize); resize();
-
-// ---------- loop ----------
-let last = performance.now();
-renderer.setAnimationLoop(now => {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  stepTweens(dt);
-  for (const s of stickers) s.update(dt);
-  backBtn.classList.toggle('show', stickers.some(s => s.surface !== sheet || s.state === 'drag'));
-  renderer.render(scene, camera);
-});
-window.__dbg = { stickers, camera, raycaster, lidSurface, sheet };
-</script>
+  <div class="dialog-actions"><button class="button primary" id="flip-photo" aria-pressed="false" autofocus>翻看背面</button><button class="button" id="viewer-place">贴上冰箱</button></div>
+</dialog>
+<noscript>这个照片工作室需要启用 JavaScript。</noscript>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>
