@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#3d87dc">
+  <meta name="description" content="Sticker 独立调试台：把贴纸揭下并贴到电脑上，实时调整卷曲、材质和拖动参数。">
+  <title>Sticker Lab / 中文参数调试</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=5">
+  <link rel="stylesheet" href="./sticker-lab.css?v=20261204-tabs">
+  <script type="importmap">
+    {"imports":{
+      "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }}
+  </script>
+</head>
+<body class="sticker-lab">
+  <main class="lab">
+    <section class="lab-stage" aria-labelledby="lab-title">
+      <canvas id="lab-canvas" tabindex="0" aria-label="贴纸调试场景。按住贴纸揭下，拖到电脑上松手。选择贴纸后，Enter 贴到电脑，R 放回，方向键移动，Escape 取消。"></canvas>
+      <header class="lab-heading">
+        <p class="eyebrow">STICKER / INTERACTION LAB</p>
+        <h1 id="lab-title">Peel. Tune. Repeat.</h1>
+      </header>
+      <button class="lab-reset object-tool" id="replay-scene" type="button" aria-label="重新摆放全部贴纸，保留调试参数" title="重新摆放，保留参数" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7V3m0 4h-4M20 7a9 9 0 1 0 1 9"/></svg>
+      </button>
+      <div class="lab-scene-footer">
+        <p>从纸板揭下，贴到电脑。<span>已贴好的也能再揭起。</span></p>
+        <span id="scene-status" role="status">准备场景</span>
+      </div>
+      <div class="lab-loading" id="lab-loading" role="status">
+        <p id="loading-message">正在准备电脑和贴纸…</p>
+        <button class="button primary" id="retry-scene" type="button" hidden>重新加载场景</button>
+      </div>
+    </section>
+
+    <section class="lab-panel" aria-labelledby="customize-title">
+      <div class="lab-panel-heading">
+        <div><h2 id="customize-title">参数调节</h2><p id="selection-caption">每张贴纸独立调节，参数实时生效。</p></div>
+        <div class="lab-previews" role="group" aria-label="持续预览贴纸状态">
+          <button type="button" data-preview="none" aria-pressed="true" disabled>平贴</button>
+          <button type="button" data-preview="hover" aria-pressed="false" disabled>悬停</button>
+          <button type="button" data-preview="press" aria-pressed="false" disabled>按压</button>
+        </div>
+      </div>
+      <fieldset id="lab-controls" disabled>
+        <legend class="sr-only">当前贴纸的实时参数</legend>
+        <fieldset class="lab-selection" aria-describedby="selection-caption">
+          <legend class="sr-only">调试对象与预设</legend>
+          <div class="lab-control-grid" id="controls-selection"></div>
+        </fieldset>
+        <div class="lab-parameter-groups">
+          <fieldset class="lab-parameter-group" aria-describedby="appearance-description">
+            <legend>
+              <button class="lab-group-toggle" type="button" aria-expanded="true" aria-controls="group-appearance">
+                <span class="lab-group-number" aria-hidden="true">01</span><span>外观</span>
+                <span class="lab-group-action" aria-hidden="true">收起</span>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+              </button>
+            </legend>
+            <div id="group-appearance">
+              <p class="lab-group-description" id="appearance-description">调整贴纸的大小、朝向和表面质感。</p>
+              <div class="lab-control-grid" id="controls-appearance"></div>
+            </div>
+          </fieldset>
+          <fieldset class="lab-parameter-group" aria-describedby="peel-description">
+            <legend>
+              <button class="lab-group-toggle" type="button" aria-expanded="true" aria-controls="group-peel">
+                <span class="lab-group-number" aria-hidden="true">02</span><span>揭起</span>
+                <span class="lab-group-action" aria-hidden="true">收起</span>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+              </button>
+            </legend>
+            <div id="group-peel">
+              <p class="lab-group-description" id="peel-description">调整翘边幅度、弯曲形状和揭起方向。</p>
+              <div class="lab-control-grid" id="controls-peel"></div>
+              <p class="lab-group-note">关闭“跟随指针”后，可指定固定的揭起方向。</p>
+            </div>
+          </fieldset>
+          <fieldset class="lab-parameter-group" aria-describedby="motion-description">
+            <legend>
+              <button class="lab-group-toggle" type="button" aria-expanded="true" aria-controls="group-motion">
+                <span class="lab-group-number" aria-hidden="true">03</span><span>拖动与贴合</span>
+                <span class="lab-group-action" aria-hidden="true">收起</span>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+              </button>
+            </legend>
+            <div id="group-motion">
+              <p class="lab-group-description" id="motion-description">调整拖动手感、落地回弹和入场表现。</p>
+              <div class="lab-control-grid" id="controls-motion"></div>
+            </div>
+          </fieldset>
+        </div>
+      </fieldset>
+      <div class="lab-panel-footer">
+        <div class="lab-actions">
+          <button class="button primary" id="place-sticker" type="button" disabled>贴到电脑</button>
+          <button class="button" id="return-sticker" type="button" disabled>放回纸板</button>
+          <button class="button" id="reset-sticker" type="button" disabled>重置当前</button>
+          <button class="button" id="export-settings" type="button" disabled>导出参数</button>
+        </div>
+        <p id="settings-status" role="status">参数自动保存在本机，不影响照片冰箱。</p>
+      </div>
+      <p class="lab-note">半径使用设计像素，不是屏幕实测像素。<a href="./index.html#photo">返回照片冰箱</a></p>
+    </section>
+  </main>
+  <noscript>此调试页需要启用 JavaScript。</noscript>
+  <script type="module" src="./sticker-lab.js?v=20261204-tabs"></script>
+</body>
+</html>

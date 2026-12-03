@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#3d87dc">
 <meta name="description" content="把日常拍成照片，选一层喜欢的膜，亲手贴在冰箱上。">
-<title>Keep a little. / 照片冰箱</title>
+<title>Sticker / 拍立得</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="workspace-tabs.css?v=20261204-tabs">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -18,8 +19,14 @@
 } }
 </script>
 </head>
-<body data-step="1">
-<main class="studio">
+<body class="sticker-workspace" data-step="1" data-workspace-tab="photo">
+<header class="workspace-header">
+  <div class="workspace-tabs" role="tablist" aria-label="Sticker 工作台">
+    <button id="tab-photo" type="button" role="tab" aria-selected="true" aria-controls="photo-panel" data-tab="photo">拍立得</button>
+    <button id="tab-parameters" type="button" role="tab" aria-selected="false" aria-controls="parameters-panel" data-tab="parameters" tabindex="-1">参数调试</button>
+  </div>
+</header>
+<main class="studio" id="photo-panel" role="tabpanel" aria-labelledby="tab-photo">
   <section class="workbench" id="workbench" aria-labelledby="page-title">
     <h1 id="page-title" class="sr-only" tabindex="-1">选择照片</h1>
     <div class="photo-stage" id="photo-stage">
@@ -110,6 +117,13 @@
   </section>
   <p class="sr-only">照片仅在本机处理，最多保留 8 张，刷新页面后清空。</p>
 </main>
+<section class="parameters-panel" id="parameters-panel" role="tabpanel" aria-labelledby="tab-parameters" hidden inert>
+  <iframe id="parameters-frame" title="贴纸参数调试：电脑场景与分组参数" allow="camera 'none'; microphone 'none'; geolocation 'none'"></iframe>
+  <div class="parameters-loading" id="parameters-loading">
+    <p id="parameters-loading-message" role="status">正在打开参数调试…</p>
+    <button class="button" id="retry-parameters" type="button" hidden>重新加载调试页</button>
+  </div>
+</section>
 <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" multiple hidden>
 <input type="file" id="capture-input" accept="image/*" capture="environment" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -133,6 +147,7 @@
   <div class="dialog-actions"><button class="button primary" id="flip-photo" aria-pressed="false" autofocus>翻看背面</button><button class="button" id="viewer-place">贴上冰箱</button></div>
 </dialog>
 <noscript>这个照片工作室需要启用 JavaScript。</noscript>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="workspace-tabs.js?v=20261204-tabs"></script>
+<script type="module" src="app.js?v=20261204-tabs"></script>
 </body>
 </html>

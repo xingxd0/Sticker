@@ -1,0 +1,39 @@
+.sticker-workspace { --workspace-header-height: 72px; }
+.sticker-workspace .workspace-header {
+  position: sticky; top: 0; z-index: 30;
+  padding: 14px 20px;
+  background: var(--blue);
+}
+.sticker-workspace .workspace-tabs { display: flex; gap: 8px; width: fit-content; max-width: 100%; }
+.sticker-workspace .workspace-tabs button {
+  min-width: 112px; min-height: 44px; padding: 10px 22px;
+  border: 1px solid transparent; border-radius: var(--radius);
+  background: transparent; color: var(--ink);
+  font-size: 13px; line-height: 1.5; font-weight: 600;
+  transition: background .2s, border-color .2s;
+}
+.sticker-workspace .workspace-tabs button:hover { background: var(--paper); }
+.sticker-workspace .workspace-tabs [aria-selected="true"] { background: var(--paper-light); border-color: var(--ink); }
+.sticker-workspace .workspace-tabs button:focus-visible { outline-color: var(--ink); outline-offset: 3px; }
+.sticker-workspace .photo-stage,
+.sticker-workspace .scene-wrap { height: calc(100svh - var(--workspace-header-height) - 12px); }
+.sticker-workspace .parameters-panel {
+  position: relative;
+  height: calc(100dvh - var(--workspace-header-height) - 12px);
+  min-height: 200px;
+  background: var(--paper);
+}
+.sticker-workspace #parameters-frame { display: block; width: 100%; height: 100%; border: 0; }
+.sticker-workspace .parameters-loading {
+  position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 16px;
+  padding: 24px; background: var(--paper); color: var(--muted); font-size: 13px; text-align: center;
+}
+.sticker-workspace[data-workspace-tab="parameters"] > .toast { display: none; }
+.sticker-workspace #photo-panel :is(button, input, [tabindex]) { scroll-margin-top: calc(var(--workspace-header-height) + 12px); }
+@media (max-width: 600px) {
+  .sticker-workspace .workspace-header { padding-inline: 12px; }
+  .sticker-workspace .workspace-tabs button { min-width: 100px; padding-inline: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sticker-workspace .workspace-tabs button { transition: none; }
+}

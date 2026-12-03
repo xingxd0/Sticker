@@ -10,6 +10,7 @@ const MAX_PHOTOS = 8;
 const PRINT_TOTAL_MS = [0, 1300, 1800, 2400];
 const SHUTTER_MS = 140;
 const state = { step: 1, drafts: [], draftId: null, film: 'glossy', photos: [], selected: null, busy: false };
+let appActive = !document.getElementById('photo-panel')?.hidden;
 let nextDraftId = 1;
 const currentDraft = () => state.drafts.find(draft => draft.id === state.draftId);
 const availableSlots = () => MAX_PHOTOS - state.photos.length - state.drafts.length;
@@ -61,12 +62,12 @@ function goStep(step, focus = true) {
   $('take-photo').disabled = step !== 1 || !currentDraft() || state.busy;
   if (TITLES[step]) $('page-title').textContent = TITLES[step];
   if (step === 1) $('stage-hint').textContent = draftHint();
-  scene?.setVisible(step === 4);
+  scene?.setVisible(appActive && !document.hidden && step === 4);
   $('open-fridge').hidden = !state.photos.length || step !== 1;
   syncDraftControls();
   closeCollection();
   resizeComposition();
-  if (focus) {
+  if (focus && appActive) {
     (step === 4 ? $('fridge-title') : $('page-title')).focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
@@ -384,7 +385,6 @@ async function stackDevelopedPrint(draft, index, duration) {
   const source = $('photo-card').getBoundingClientRect();
   const pile = $('developed-pile');
   const rect = pile.getBoundingClientRect();
-  const scale = rect.width / pile.offsetWidth;
   const paper = $('photo-card').cloneNode(true);
   paper.removeAttribute('id');
   paper.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
@@ -398,7 +398,8 @@ async function stackDevelopedPrint(draft, index, duration) {
   paper.style.transformOrigin = 'top left';
   pile.append(paper);
   $('photo-card').style.visibility = 'hidden';
-  if (!reducedMotion.matches) {
+  if (appActive && rect.width > 0 && !reducedMotion.matches) {
+    const scale = rect.width / pile.offsetWidth;
     const flight = paper.animate([
       { transform: `translate(${(source.left - rect.left) / scale}px,${(source.top - rect.top) / scale}px) scale(${source.width / rect.width})` },
       { transform: `translate(${x}px,${y}px) rotate(${angle}deg)` },
@@ -643,7 +644,7 @@ function makePrint(draft, id) {
 }
 
 async function ensureScene() {
-  if (scene) { scene.setVisible(true); return scene; }
+  if (scene) { scene.setVisible(appActive && !document.hidden && state.step === 4); return scene; }
   if (scenePromise) return scenePromise;
   $('scene-loading').hidden = false;
   $('scene-loading').textContent = '正在准备你的冰箱…';
@@ -660,7 +661,7 @@ async function ensureScene() {
       });
       state.photos.forEach(photo => scene.addPhoto(photo));
       scene.select(state.selected);
-      scene.setVisible(state.step === 4);
+      scene.setVisible(appActive && !document.hidden && state.step === 4);
       $('scene-loading').hidden = true;
       refreshActions();
       return scene;
@@ -828,8 +829,9 @@ function finishViewerClose() {
   viewer.photo = null;
   cancelAnimationFrame(viewer.raf);
   viewer.dragging = false;
-  scene?.setInteractive(true);
+  scene?.setInteractive(appActive);
   dragOrigin = null;
+  if (!appActive) return;
   if (returnFocus?.isConnected && returnFocus !== document.body && returnFocus.getClientRects().length) returnFocus.focus({ preventScroll: true });
   else $('c').focus({ preventScroll: true });
 }
@@ -889,12 +891,32 @@ $('viewer-stage').addEventListener('keydown', event => {
   if (event.key === 'ArrowUp') viewer.rx = clamp(viewer.rx + 5, -26, 26);
   if (event.key === 'ArrowDown') viewer.rx = clamp(viewer.rx - 5, -26, 26);
 });
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && $('camera-dialog').open) { stopCamera(); $('camera-dialog').close(); }
+function syncAppVisibility() {
+  const visible = appActive && !document.hidden;
+  if (!visible) {
+    stopCamera();
+    if ($('camera-dialog').open) $('camera-dialog').close();
+    if ($('viewer-dialog').open) closeViewer();
+    closeCollection();
+    if (carouselDrag && $('film-carousel').hasPointerCapture(carouselDrag.id)) {
+      $('film-carousel').releasePointerCapture(carouselDrag.id);
+    }
+    carouselDrag = null;
+    $('film-carousel').style.scrollSnapType = '';
+    finishFilmEffects();
+  }
+  scene?.setVisible(visible && state.step === 4);
+  scene?.setInteractive(visible && !$('viewer-dialog').open);
+  if (visible) resizeComposition();
+}
+window.addEventListener('sticker:photo-visibility', event => {
+  appActive = event.detail?.active === true;
+  syncAppVisibility();
 });
+document.addEventListener('visibilitychange', syncAppVisibility);
 window.addEventListener('pagehide', () => { stopCamera(); cancelAnimationFrame(viewer.raf); scene?.setVisible(false); });
 window.addEventListener('pageshow', () => {
-  scene?.setVisible(state.step === 4);
+  syncAppVisibility();
   if ($('viewer-dialog').open) { viewer.last = null; cancelAnimationFrame(viewer.raf); viewer.raf = requestAnimationFrame(viewerFrame); }
 });
 goStep(1, false);
